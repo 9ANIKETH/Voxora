@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: voxora-service
+  labels:
+    app: voxora
+spec:
+  type: LoadBalancer
+  selector:
+    app: voxora
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 5050

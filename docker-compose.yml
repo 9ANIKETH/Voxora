@@ -1,0 +1,19 @@
+services:
+  voxora:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voxora-app
+    ports:
+      - "5050:5050"
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=5050
+      - DB_PATH=/app/data/voxora.db
+    volumes:
+      - voxora_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  voxora_data:

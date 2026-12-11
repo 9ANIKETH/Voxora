@@ -1,0 +1,27 @@
+{
+  "name": "tone",
+  "version": "1.0.0",
+  "description": "Generate natural AI speech across multiple languages and voices while keeping the **exact same vocal tone** (Neutral, Calm, Warm, Professional, Energetic, Dramatic, Cheerful).",
+  "main": ".inject.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "server": "node backend/server.js",
+    "start": "node backend/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "msedge-tts": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
+}

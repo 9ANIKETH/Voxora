@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tone AI — Multi-Voice Indian Languages</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #181c2e;
+    --panel2: #1f2438;
+    --text: #eef0f8;
+    --muted: #9aa0b8;
+    --accent: #ff7a45;
+    --accent2: #ffb03a;
+    --ok: #3ecf8e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #2a1f4d 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+  .logo {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: grid; place-items: center; font-size: 24px;
+    box-shadow: 0 6px 24px rgba(255,122,69,.35);
+  }
+  h1 { font-size: 26px; letter-spacing: .3px; }
+  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .card {
+    background: var(--panel); border: 1px solid #2a3050;
+    border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  select, textarea {
+    width: 100%; background: var(--panel2); color: var(--text);
+    border: 1px solid #2e3556; border-radius: 10px; padding: 11px 12px;
+    font-size: 15px; outline: none;
+  }
+  select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 130px; resize: vertical; line-height: 1.6; font-size: 16px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr; } }
+  .tones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .tone-btn {
+    background: var(--panel2); color: var(--text); border: 1px solid #2e3556;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: 13px;
+    transition: .15s;
+  }
+  .tone-btn:hover { border-color: var(--accent); }
+  .tone-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #14101e; border-color: transparent; font-weight: 700; }
+  .slider-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .slider-row label { margin: 0; width: 70px; flex-shrink: 0; }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .slider-row .val { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  .actions { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    padding: 13px 30px; border: none; border-radius: 12px; font-size: 15px;
+    font-weight: 700; cursor: pointer; transition: .15s;
+  }
+  .btn-speak { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #14101e; box-shadow: 0 6px 20px rgba(255,122,69,.35); }
+  .btn-speak:hover { transform: translateY(-1px); }
+  .btn-stop { background: var(--panel2); color: var(--text); border: 1px solid #2e3556; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .speak-anim { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,122,69,.5);} 50% { box-shadow: 0 0 0 12px rgba(255,122,69,0);} }
+  .meta { color: var(--muted); font-size: 13px; }
+  .voices-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { background: var(--panel2); border: 1px solid #2e3556; padding: 4px 10px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+  .chip.ok { color: var(--ok); border-color: rgba(62,207,142,.4); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🎙️</div>
+    <div>
+      <h1>Tone <span>AI</span></h1>
+      <div class="sub">Multi-voice, multi-tone speech for every Indian language</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <label for="lang">Language / भाषा / மொழி</label>
+    <select id="lang"></select>
+
+    <div class="row">
+      <div>
+        <label for="voice">Voice (available on your device)</label>
+        <select id="voice"><option>— loading voices —</option></select>
+      </div>
+      <div>
+        <label for="preset">Tone preset</label>
+        <select id="preset"></select>
+      </div>
+    </div>
+
+    <label for="text" style="margin-top:16px">Text to speak</label>
+    <textarea id="text" placeholder="Type or paste text in any language…"></textarea>
+
+    <div style="display:flex; align-items:center; gap:9px; margin-top:12px; flex-wrap:wrap">
+      <input type="checkbox" id="romanMode" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer">
+      <label for="romanMode" style="margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:var(--text); cursor:pointer">🔤 Roman mode — type English letters, auto-convert &amp; speak: <i>namaste</i> → <b>नमस्ते</b>, <i>kemon acho</i> → <b>কেমন আচো</b></label>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:9px; margin-top:10px; flex-wrap:wrap">
+      <input type="checkbox" id="romanSpeak" checked style="width:18px;height:18px;accent-color:var(--accent2);cursor:pointer">
+      <label for="romanSpeak" style="margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:var(--text); cursor:pointer">🗣️ Smart fallback — no voice installed for this language? Convert script → Roman English &amp; speak (e.g. <b>কেমন আছো</b> → <i>kemon acho</i>)</label>
+    </div>
+
+    <div class="tones" id="tones"></div>
+
+    <div class="slider-row"><label>Pitch</label><input type="range" id="pitch" min="0" max="2" step="0.05" value="1"><span class="val" id="pitchVal">1.00</span></div>
+    <div class="slider-row"><label>Speed</label><input type="range" id="rate" min="0.5" max="2" step="0.05" value="1"><span class="val" id="rateVal">1.00×</span></div>
+    <div class="slider-row"><label>Volume</label><input type="range" id="vol" min="0" max="1" step="0.05" value="1"><span class="val" id="volVal">100%</span></div>
+
+    <div class="actions">
+      <button class="btn btn-speak" id="speakBtn">▶ Speak</button>
+      <button class="btn btn-stop" id="stopBtn" disabled>■ Stop</button>
+      <span class="meta" id="charCount">0 characters</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Language support on this device</label>
+    <div class="voices-list" id="coverage"></div>
+
+    <div style="margin-top:14px; background:var(--panel2); border:1px solid #2e3556; border-radius:10px; padding:14px">
+      <strong style="color:var(--accent2)">⬇ Download more voices (Windows)</strong>
+      <ol style="margin:10px 0 0 20px; color:var(--muted); font-size:14px; line-height:1.9">
+        <li>Connect to the internet.</li>
+        <li>Double-click <code style="background:#0f1220; padding:2px 7px; border-radius:6px; color:var(--accent)">install-indian-voices.bat</code> in the same folder as this app — approve the admin prompt.</li>
+        <li>Wait for the downloads to finish, then reload this page. All new voices appear in the <b>Voice</b> dropdown.</li>
+      </ol>
+      <p style="margin-top:10px; color:var(--muted); font-size:13px">💡 Bonus: open this page in <b>Microsoft Edge</b> for hundreds of extra natural-sounding online voices (Indian languages included) with no installation at all.</p>
+    </div>
+  </div>
+
+  <footer>Tone AI — runs 100% in your browser. No API keys, works offline once opened.</footer>
+</div>
+
+<script>
+const LANGS = [
+  { code: "hi-IN", name: "Hindi — हिन्दी",           sample: "नमस्ते! मैं टोन एआई हूँ। आप कैसे हैं? आज का दिन बहुत अच्छा है।" },
+  { code: "en-IN", name: "English (India)",            sample: "Hello! I am Tone AI, your Indian voice assistant. Have a wonderful day." },
+  { code: "bn-IN", name: "Bengali — বাংলা",          sample: "নমস্কার! আমি টোন এআই। আপনি কেমন আছেন? আজকের দিনটি খুব সুন্দর।" },
+  { code: "ta-IN", name: "Tamil — தமிழ்",             sample: "வணக்கம்! நான் டோன் ஏஐ. நீங்கள் எப்படி இருக்கிறீர்கள்? இன்றைய நாள் மிகவும் நன்றாக உள்ளது." },
+  { code: "te-IN", name: "Telugu — తెలుగు",           sample: "నమస్కారం! నేను టోన్ ఏఐ. మీరు ఎలా ఉన్నారు? ఈరోజు రోజు చాలా బాగుంది." },
+  { code: "mr-IN", name: "Marathi — मराठी",           sample: "नमस्कार! मी टोन एआय आहे. तूम्ही कसे आहात? आजचा दिवस खूप छान आहे." },
+  { code: "gu-IN", name: "Gujarati — ગુજરાતી",        sample: "નમસ્તે! હું ટોન એઆઈ છું. તમે કેમ છો? આજનો દિવસ ખૂબ સરસ છે." },
+  { code: "kn-IN", name: "Kannada — ಕನ್ನಡ",           sample: "ನಮಸ್ಕಾರ! ನಾನು ಟೋನ್ ಎಐ. ನೀವು ಹೇಗಿದ್ದೀರಿ? ಇಂದಿನ ದಿನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ." },
+  { code: "ml-IN", name: "Malayalam — മലയാളം",       sample: "നമസ്കാരം! ഞാൻ ടോൺ എഐ ആണ്. സുഖമാണോ? ഇന്നത്തെ ദിവസം വളരെ നന്നായിട്ടുണ്ട്." },
+  { code: "pa-IN", name: "Punjabi — ਪੰਜਾਬੀ",          sample: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਟੋਨ ਏਆਈ ਹਾਂ। ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ? ਅੱਜ ਦਾ ਦਿਨ ਬਹੁਤ ਵਧੀਆ ਹੈ।" },
+  { code: "or-IN", name: "Odia — ଓଡ଼ିଆ",              sample: "ନମସ୍କାର! ମୁଁ ଟୋନ୍ ଏଆଇ। ଆପଣ କେମିତି ଅଛନ୍ତି? ଆଜିର ଦିନ ବହୁତ ଭଲ ଅଛି।" },
+  { code: "as-IN", name: "Assamese — অসমীয়া",        sample: "নমস্কাৰ! মই টোন এআই। আপোনালোক কেনে আছে? আজিৰ দিনটো বহুত ভাল।" },
+  { code: "ur-IN", name: "Urdu — اردو",               sample: "السلام علیکم! میں ٹون اے آئی ہوں۔ آپ کیسے ہیں؟ آج کا دن بہت اچھا ہے۔" },
+  { code: "sa-IN", name: "Sanskrit — संस्कृतम्",      sample: "नमस्ते! अहं टोन एआई अस्मि। भवान् कथं अस्ति? अद्य दिनं अतीव उत्तमम् अस्ति।" },
+  { code: "ne-IN", name: "Nepali — नेपाली",           sample: "नमस्ते! म टोन एआई हुँ। तपाईं कस्तो हुनुहुन्छ? आजको दिन धेरै राम्रो छ।" },
+  { code: "mai-IN", name: "Maithili — मैथिली",        sample: "प्रणाम! हम टोन एआई छी। अहाँ कतहुँ छी? आइक दिन बहुत राम्रो अछि।" }
+];
+
+const TONES = [
+  { name: "😊 Normal",    pitch: 1.0,  rate: 1.0 },
+  { name: "😄 Cheerful",  pitch: 1.5,  rate: 1.1 },
+  { name: "😴 Calm",      pitch: 0.8,  rate: 0.85 },
+  { name: "😐 Serious",  pitch: 0.7,  rate: 0.95 },
+  { name: "🎭 Dramatic",  pitch: 1.2,  rate: 0.8 },
+  { name: "⚡ Fast",      pitch: 1.1,  rate: 1.6 },
+  { name: "🐻 Deep",      pitch: 0.5,  rate: 0.9 },
+  { name: "🐦 High",      pitch: 1.8,  rate: 1.0 }
+];
+
+const $ = id => document.getElementById(id);
+const langSel = $("lang"), voiceSel = $("voice"), textEl = $("text"),
+      pitchEl = $("pitch"), rateEl = $("rate"), volEl = $("vol"),
+      speakBtn = $("speakBtn"), stopBtn = $("stopBtn");
+let voices = [], speaking = false;
+
+// Populate languages
+LANGS.forEach((l, i) => {
+  const o = document.createElement("option");
+  o.value = l.code; o.textContent = l.name;
+  langSel.appendChild(o);
+});
+// try browser language first
+const ui = (navigator.language || "").toLowerCase();
+const guess = LANGS.find(l => ui.startsWith(l.code.split("-")[0] + "-") || ui.startsWith(l.code.toLowerCase()));
+if (guess) langSel.value = guess.code;
+
+// Tone buttons + preset select
+const presetSel = $("preset"), tonesBox = $("tones");
+TONES.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "tone-btn" + (i === 0 ? " active" : "");
+  b.textContent = t.name;
+  b.onclick = () => applyTone(i);
+  tonesBox.appendChild(b);
+
+  const o = document.createElement("option");
+  o.value = i; o.textContent = t.name;
+  presetSel.appendChild(o);
+});
+presetSel.onchange = e => applyTone(+e.target.value);
+
+function applyTone(i) {
+  const t = TONES[i];
+  pitchEl.value = t.pitch; rateEl.value = t.rate;
+  pitchVal.textContent = t.pitch.toFixed(2);
+  rateVal.textContent = t.rate.toFixed(2) + "×";
+  presetSel.value = i;
+  [...tonesBox.children].forEach((b, j) => b.classList.toggle("active", j === i));
+}
+
+// Sliders
+const pitchVal = $("pitchVal"), rateVal = $("rateVal"), volVal = $("volVal");
+pitchEl.oninput = () => { pitchVal.textContent = (+pitchEl.value).toFixed(2); [...tonesBox.children].forEach(b => b.classList.remove("active")); };
+rateEl.oninput  = () => { rateVal.textContent = (+rateEl.value).toFixed(2) + "×"; [...tonesBox.children].forEach(b => b.classList.remove("active")); };
+volEl.oninput   = () => { volVal.textContent = Math.round(volEl.value * 100) + "%"; };
+
+// Sample text on language change
+function currentLang() { return LANGS.find(l => l.code === langSel.value) || LANGS[0]; }
+langSel.onchange = () => { textEl.value = currentLang().sample; updateCount(); loadVoicesFor(); };
+
+textEl.addEventListener("input", updateCount);
+function updateCount() { $("charCount").textContent = textEl.value.length + " characters"; }
+
+// Voices
+function refreshVoices() {
+  voices = speechSynthesis.getVoices();
+  loadVoicesFor();
+  renderCoverage();
+}
+function loadVoicesFor() {
+  const code = langSel.value, base = code.split("-")[0];
+  let match = voices.filter(v => v.lang.toLowerCase().replace("_", "-") === code.toLowerCase()
+                              || v.lang.toLowerCase().startsWith(base));
+  voiceSel.innerHTML = "";
+  if (!match.length) {
+    const o = document.createElement("option");
+    o.textContent = "No voice installed for this language — will use default";
+    voiceSel.appendChild(o);
+    return;
+  }
+  match.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.name;
+    o.textContent = v.name + (v.localService ? "  (offline)" : "  (online)");
+    voiceSel.appendChild(o);
+  });
+}
+function renderCoverage() {
+  const box = $("coverage"); box.innerHTML = "";
+  let supported = 0;
+  LANGS.forEach(l => {
+    const base = l.code.split("-")[0];
+    const has = voices.some(v => v.lang.toLowerCase().startsWith(base));
+    if (has) supported++;
+    const c = document.createElement("span");
+    c.className = "chip" + (has ? " ok" : "");
+    c.textContent = (has ? "✔ " : "✖ ") + l.name.split(" — ")[0];
+    box.appendChild(c);
+  });
+  const sum = document.createElement("span");
+  sum.className = "chip ok";
+  sum.textContent = supported + " / " + LANGS.length + " languages ready";
+  box.prepend(sum);
+}
+speechSynthesis.onvoiceschanged = refreshVoices;
+refreshVoices();
+setTimeout(refreshVoices, 400); // some browsers load late
+setTimeout(refreshVoices, 1500);
+
+// ============ Roman -> native script transliteration ============
+const FAMILIES = {
+  deva: { virama: "\u094D",
+    vow:  { a:"\u0905", aa:"\u0906", i:"\u0907", ee:"\u0908", u:"\u0909", oo:"\u090A", e:"\u090F", ai:"\u0910", o:"\u0911", au:"\u0912" },
+    matra:{ a:"", aa:"\u093E", i:"\u093F", ee:"\u0940", u:"\u0941", oo:"\u0942", e:"\u0947", ai:"\u0948", o:"\u094B", au:"\u094C" },
+    cons: { k:"\u0915", kh:"\u0916", g:"\u0917", gh:"\u0918", ng:"\u0919", ch:"\u091A", chh:"\u091B", j:"\u091C", jh:"\u091D", ny:"\u091E", T:"\u091F", Th:"\u0920", D:"\u0921", Dh:"\u0922", N:"\u0923", t:"\u0924", th:"\u0925", d:"\u0926", dh:"\u0927", n:"\u0928", p:"\u092A", ph:"\u092B", f:"\u095E", b:"\u092C", bh:"\u092D", m:"\u092E", y:"\u092F", r:"\u0930", l:"\u0932", L:"\u0933", v:"\u0935", sh:"\u0936", Sh:"\u0937", shh:"\u0937", s:"\u0938", h:"\u0939", z:"\u095B", q:"\u0958", c:"\u091A" } },
+  beng: { virama: "\u09CD",
+    vow:  { a:"\u0985", aa:"\u0986", i:"\u0987", ee:"\u0988", u:"\u0989", oo:"\u098A", e:"\u098F", ai:"\u0990", o:"\u0993", au:"\u0994" },
+    matra:{ a:"", aa:"\u09BE", i:"\u09BF", ee:"\u09C0", u:"\u09C1", oo:"\u09C2", e:"\u09C7", ai:"\u09C8", o:"\u09CB", au:"\u09CC" },
+    cons: { k:"\u0995", kh:"\u0996", g:"\u0997", gh:"\u0998", ng:"\u0999", ch:"\u099A", chh:"\u099B", j:"\u099C", jh:"\u099D", ny:"\u099E", T:"\u099F", Th:"\u09A0", D:"\u09A1", Dh:"\u09A2", N:"\u09A3", t:"\u09A4", th:"\u09A5", d:"\u09A6", dh:"\u09A7", n:"\u09A8", p:"\u09AA", ph:"\u09AB", f:"\u09AB", b:"\u09AC", bh:"\u09AD", m:"\u09AE", y:"\u09AF", r:"\u09B0", l:"\u09B2", L:"\u09B2", v:"\u09F1", sh:"\u09B6", Sh:"\u09B7", shh:"\u09B7", s:"\u09B8", h:"\u09B9", z:"\u09DF", q:"\u0995", c:"\u099A" } },
+  guru: { virama: "\u0A4D",
+    vow:  { a:"\u0A05", aa:"\u0A06", i:"\u0A07", ee:"\u0A08", u:"\u0A09", oo:"\u0A0A", e:"\u0A0F", ai:"\u0A10", o:"\u0A13", au:"\u0A14" },
+    matra:{ a:"", aa:"\u0A3E", i:"\u0A3F", ee:"\u0A40", u:"\u0A41", oo:"\u0A42", e:"\u0A47", ai:"\u0A48", o:"\u0A4B", au:"\u0A4C" },
+    cons: { k:"\u0A15", kh:"\u0A16", g:"\u0A17", gh:"\u0A18", ng:"\u0A19", ch:"\u0A1A", chh:"\u0A1B", j:"\u0A1C", jh:"\u0A1D", ny:"\u0A1E", T:"\u0A1F", Th:"\u0A20", D:"\u0A21", Dh:"\u0A22", N:"\u0A23", t:"\u0A24", th:"\u0A25", d:"\u0A26", dh:"\u0A27", n:"\u0A28", p:"\u0A2A", ph:"\u0A2B", f:"\u0A2B", b:"\u0A2C", bh:"\u0A2D", m:"\u0A2E", y:"\u0A2F", r:"\u0A30", l:"\u0A32", L:"\u0A33", v:"\u0A35", sh:"\u0A38\u0A3C", Sh:"\u0A38\u0A3C", shh:"\u0A38\u0A3C", s:"\u0A38", h:"\u0A39", z:"\u0A1C\u0A3C", q:"\u0A15\u0A3C", c:"\u0A1A" } },
+  gujr: { virama: "\u0ACD",
+    vow:  { a:"\u0A85", aa:"\u0A86", i:"\u0A87", ee:"\u0A88", u:"\u0A89", oo:"\u0A8A", e:"\u0A8F", ai:"\u0A90", o:"\u0A93", au:"\u0A94" },
+    matra:{ a:"", aa:"\u0ABE", i:"\u0ABF", ee:"\u0AC0", u:"\u0AC1", oo:"\u0AC2", e:"\u0AC7", ai:"\u0AC8", o:"\u0ACB", au:"\u0ACC" },
+    cons: { k:"\u0A95", kh:"\u0A96", g:"\u0A97", gh:"\u0A98", ng:"\u0A99", ch:"\u0A9A", chh:"\u0A9B", j:"\u0A9C", jh:"\u0A9D", ny:"\u0A9E", T:"\u0A9F", Th:"\u0AA0", D:"\u0AA1", Dh:"\u0AA2", N:"\u0AA3", t:"\u0AA4", th:"\u0AA5", d:"\u0AA6", dh:"\u0AA7", n:"\u0AA8", p:"\u0AAA", ph:"\u0AAB", f:"\u0AAB", b:"\u0AAC", bh:"\u0AAD", m:"\u0AAE", y:"\u0AAF", r:"\u0AB0", l:"\u0AB2", L:"\u0AB3", v:"\u0AB5", sh:"\u0AB6", Sh:"\u0AB7", shh:"\u0AB7", s:"\u0AB8", h:"\u0AB9", z:"\u0A9C\u0ACD\u0A9C", q:"\u0A95", c:"\u0A9A" } },
+  orya: { virama: "\u0B4D",
+    vow:  { a:"\u0B05", aa:"\u0B06", i:"\u0B07", ee:"\u0B08", u:"\u0B09", oo:"\u0B0A", e:"\u0B0F", ai:"\u0B10", o:"\u0B13", au:"\u0B14" },
+    matra:{ a:"", aa:"\u0B3E", i:"\u0B3F", ee:"\u0B40", u:"\u0B41", oo:"\u0B42", e:"\u0B47", ai:"\u0B48", o:"\u0B4B", au:"\u0B4C" },
+    cons: { k:"\u0B15", kh:"\u0B16", g:"\u0B17", gh:"\u0B18", ng:"\u0B19", ch:"\u0B1A", chh:"\u0B1B", j:"\u0B1C", jh:"\u0B1D", ny:"\u0B1E", T:"\u0B1F", Th:"\u0B20", D:"\u0B21", Dh:"\u0B22", N:"\u0B23", t:"\u0B24", th:"\u0B25", d:"\u0B26", dh:"\u0B27", n:"\u0B28", p:"\u0B2A", ph:"\u0B2B", f:"\u0B2B", b:"\u0B2C", bh:"\u0B2D", m:"\u0B2E", y:"\u0B2F", r:"\u0B30", l:"\u0B32", L:"\u0B33", v:"\u0B35", sh:"\u0B36", Sh:"\u0B37", shh:"\u0B37", s:"\u0B38", h:"\u0B39", z:"\u0B1C", q:"\u0B15", c:"\u0B1A" } },
+  taml: { virama: "\u0BCD",
+    vow:  { a:"\u0B85", aa:"\u0B86", i:"\u0B87", ee:"\u0B88", u:"\u0B89", oo:"\u0B8A", e:"\u0B8E", ai:"\u0B90", o:"\u0B92", au:"\u0B94" },
+    matra:{ a:"", aa:"\u0BBE", i:"\u0BBF", ee:"\u0BC0", u:"\u0BC1", oo:"\u0BC2", e:"\u0BC6", ai:"\u0BC8", o:"\u0BCA", au:"\u0BCC" },
+    cons: { k:"\u0B95", kh:"\u0B95", g:"\u0B95", gh:"\u0B95", ng:"\u0B99", ch:"\u0B9A", chh:"\u0B9A", j:"\u0B9C", jh:"\u0B9C", ny:"\u0B9E", T:"\u0B9F", Th:"\u0B9F", D:"\u0B9F", Dh:"\u0B9F", N:"\u0BA3", t:"\u0BA4", th:"\u0BA4", d:"\u0BA4", dh:"\u0BA4", n:"\u0BA8", p:"\u0BAA", ph:"\u0BAA", f:"\u0BAA", b:"\u0BAA", bh:"\u0BAA", m:"\u0BAE", y:"\u0BAF", r:"\u0BB0", l:"\u0BB2", L:"\u0BB3", zh:"\u0BB4", v:"\u0BB5", w:"\u0BB5", sh:"\u0BB7", Sh:"\u0BB7", shh:"\u0BB7", s:"\u0BB8", h:"\u0BB9", z:"\u0BB8", q:"\u0B95", c:"\u0B9A" } },
+  telu: { virama: "\u0C4D",
+    vow:  { a:"\u0C05", aa:"\u0C06", i:"\u0C07", ee:"\u0C08", u:"\u0C09", oo:"\u0C0A", e:"\u0C0E", ai:"\u0C10", o:"\u0C12", au:"\u0C14" },
+    matra:{ a:"", aa:"\u0C3E", i:"\u0C3F", ee:"\u0C40", u:"\u0C41", oo:"\u0C42", e:"\u0C46", ai:"\u0C48", o:"\u0C4A", au:"\u0C4C" },
+    cons: { k:"\u0C15", kh:"\u0C16", g:"\u0C17", gh:"\u0C18", ng:"\u0C19", ch:"\u0C1A", chh:"\u0C1B", j:"\u0C1C", jh:"\u0C1D", ny:"\u0C1E", T:"\u0C1F", Th:"\u0C20", D:"\u0C21", Dh:"\u0C22", N:"\u0C23", t:"\u0C24", th:"\u0C25", d:"\u0C26", dh:"\u0C27", n:"\u0C28", p:"\u0C2A", ph:"\u0C2B", f:"\u0C2B", b:"\u0C2C", bh:"\u0C2D", m:"\u0C2E", y:"\u0C2F", r:"\u0C30", l:"\u0C32", L:"\u0C33", v:"\u0C35", sh:"\u0C36", Sh:"\u0C37", shh:"\u0C37", s:"\u0C38", h:"\u0C39", z:"\u0C1C", q:"\u0C15", c:"\u0C1A" } },
+  knda: { virama: "\u0CCD",
+    vow:  { a:"\u0C85", aa:"\u0C86", i:"\u0C87", ee:"\u0C88", u:"\u0C89", oo:"\u0C8A", e:"\u0C8E", ai:"\u0C90", o:"\u0C92", au:"\u0C94" },
+    matra:{ a:"", aa:"\u0CBE", i:"\u0CBF", ee:"\u0CC0", u:"\u0CC1", oo:"\u0CC2", e:"\u0CC6", ai:"\u0CC8", o:"\u0CCA", au:"\u0CCC" },
+    cons: { k:"\u0C95", kh:"\u0C96", g:"\u0C97", gh:"\u0C98", ng:"\u0C99", ch:"\u0C9A", chh:"\u0C9B", j:"\u0C9C", jh:"\u0C9D", ny:"\u0C9E", T:"\u0C9F", Th:"\u0CA0", D:"\u0CA1", Dh:"\u0CA2", N:"\u0CA3", t:"\u0CA4", th:"\u0CA5", d:"\u0CA6", dh:"\u0CA7", n:"\u0CA8", p:"\u0CAA", ph:"\u0CAB", f:"\u0CAB", b:"\u0CAC", bh:"\u0CAD", m:"\u0CAE", y:"\u0CAF", r:"\u0CB0", l:"\u0CB2", L:"\u0CB3", v:"\u0CB5", sh:"\u0CB6", Sh:"\u0CB7", shh:"\u0CB7", s:"\u0CB8", h:"\u0CB9", z:"\u0C9C", q:"\u0C95", c:"\u0C9A" } },
+  mlym: { virama: "\u0D4D",
+    vow:  { a:"\u0D05", aa:"\u0D06", i:"\u0D07", ee:"\u0D08", u:"\u0D09", oo:"\u0D0A", e:"\u0D0E", ai:"\u0D10", o:"\u0D12", au:"\u0D14" },
+    matra:{ a:"", aa:"\u0D3E", i:"\u0D3F", ee:"\u0D40", u:"\u0D41", oo:"\u0D42", e:"\u0D46", ai:"\u0D48", o:"\u0D4A", au:"\u0D57" },
+    cons: { k:"\u0D15", kh:"\u0D16", g:"\u0D17", gh:"\u0D18", ng:"\u0D19", ch:"\u0D1A", chh:"\u0D1B", j:"\u0D1C", jh:"\u0D1D", ny:"\u0D1E", T:"\u0D1F", Th:"\u0D20", D:"\u0D21", Dh:"\u0D22", N:"\u0D23", t:"\u0D24", th:"\u0D25", d:"\u0D26", dh:"\u0D27", n:"\u0D28", p:"\u0D2A", ph:"\u0D2B", f:"\u0D2B", b:"\u0D2C", bh:"\u0D2D", m:"\u0D2E", y:"\u0D2F", r:"\u0D30", l:"\u0D32", L:"\u0D33", zh:"\u0D34", v:"\u0D35", w:"\u0D35", sh:"\u0D36", Sh:"\u0D37", shh:"\u0D37", s:"\u0D38", h:"\u0D39", z:"\u0D1C", q:"\u0D15", c:"\u0D1A" } }
+};
+const LANG_FAMILY = { "hi-IN":"deva", "mr-IN":"deva", "sa-IN":"deva", "ne-IN":"deva", "mai-IN":"deva",
+  "bn-IN":"beng", "as-IN":"beng", "pa-IN":"guru", "gu-IN":"gujr", "or-IN":"orya",
+  "ta-IN":"taml", "te-IN":"telu", "kn-IN":"knda", "ml-IN":"mlym" };
+
+(function prepFamilies(){
+  for (const f of Object.values(FAMILIES)) {
+    if (f.vow.ee && !f.vow.ii) f.vow.ii = f.vow.ee;
+    if (f.vow.oo && !f.vow.uu) f.vow.uu = f.vow.oo;
+    if (f.matra.ee && !f.matra.ii) f.matra.ii = f.matra.ee;
+    if (f.matra.oo && !f.matra.uu) f.matra.uu = f.matra.oo;
+    if (f.cons.v && !f.cons.w) f.cons.w = f.cons.v;
+  }
+})();
+
+const isAsciiLetter = c => (c >= "a" && c <= "z") || (c >= "A" && c <= "Z");
+
+function matchAt(keys, text, i, caseInsensitive) {
+  for (const k of keys) if (text.startsWith(k, i)) return k;
+  if (caseInsensitive) {
+    const seg = text.substr(i, 4).toLowerCase();
+    for (const k of keys) if (seg.startsWith(k.toLowerCase())) return k;
+  }
+  return null;
+}
+
+function transliterate(text, fam) {
+  const vKeys = Object.keys(fam.vow).sort((a, b) => b.length - a.length);
+  const cKeys = Object.keys(fam.cons).sort((a, b) => b.length - a.length);
+  let out = "", i = 0;
+  while (i < text.length) {
+    if (!isAsciiLetter(text[i])) { out += text[i++]; continue; }
+    const wordStart = i === 0 || !isAsciiLetter(text[i - 1]);
+    let handled = false;
+    // pass 1: exact case (T, Th, Sh...), pass 2: case-insensitive
+    for (const ci of [false, true]) {
+      if (handled) break;
+      const tries = wordStart
+        ? [[fam.vow, vKeys, "v"], [fam.cons, cKeys, "c"]]
+        : [[fam.cons, cKeys, "c"], [fam.vow, vKeys, "v"]];
+      for (const [map, keys, kind] of tries) {
+        const k = matchAt(keys, text, i, ci);
+        if (!k) continue;
+        if (kind === "v") { out += fam.vow[k]; i += k.length; handled = true; break; }
+        out += fam.cons[k];
+        i += k.length;
+        const vk = matchAt(vKeys, text, i, ci);
+        if (vk) { out += fam.matra[vk]; i += vk.length; }
+        else if (i < text.length && isAsciiLetter(text[i])) {
+          const n = text[i].toLowerCase();
+          if (cKeys.some(ck => ck[0].toLowerCase() === n)) out += fam.virama;
+        }
+        handled = true; break;
+      }
+    }
+    if (!handled) out += text[i++]; // unknown letter kept as-is
+  }
+  return out;
+}
+
+function famOf(code) { return FAMILIES[LANG_FAMILY[code]] || null; }
+
+const romanMode = $("romanMode");
+
+// ---- reverse maps: native script -> roman (for speaking via an English voice) ----
+(function buildReverse(){
+  for (const f of Object.values(FAMILIES)) {
+    f.revCons = {};
+    const SKIP = new Set(["c", "q", "x", "w", "ii", "uu", "shh"]); // convenience keys only, never used for reading back
+    for (const [roman, nat] of Object.entries(f.cons)) {
+      if (SKIP.has(roman)) continue;
+      const r = roman.toLowerCase();
+      if (!f.revCons[nat] || r.length < f.revCons[nat].length) f.revCons[nat] = r;
+    }
+    f.revMatra = {};
+    for (const [k, nat] of Object.entries(f.matra)) if (nat) f.revMatra[nat] = k.toLowerCase();
+    f.revVow = {};
+    for (const [k, nat] of Object.entries(f.vow)) if (!f.revVow[nat]) f.revVow[nat] = k.toLowerCase();
+  }
+})();
+// extra letters with no roman key (Tamil retronasal/alveolar, Bengali rr/rh)
+FAMILIES.taml.revCons["\u0BA9"] = "n";
+FAMILIES.taml.revCons["\u0BB1"] = "r";
+FAMILIES.beng.revCons["\u09DC"] = "r";
+FAMILIES.beng.revCons["\u09DD"] = "dh";
+// Bengali/Assamese inherent vowel is "o" (ô), not "a"
+FAMILIES.beng.inherent = "o";
+FAMILIES.beng.stripLen = 5; // keep final inherent "o" in short words: kemon, korbo
+
+const WORD_EXTRAS = { "\u0901":"n", "\u0902":"n", "\u0903":"h", "\u093C":"", "\u0981":"n", "\u0983":"h", "\u09BC":"", "\u0A01":"n", "\u0A02":"n", "\u0A03":"h", "\u0A81":"n", "\u0A82":"n", "\u0B01":"n", "\u0B02":"n", "\u0B82":"n", "\u0C01":"n", "\u0C02":"n", "\u0C81":"n", "\u0C82":"n", "\u0D01":"n", "\u0D02":"n" };
+const SEP_EXTRAS = { "\u0964":".", "\u0965":"." };
+
+function toRoman(text, fam) {
+  const chars = [...text];
+  const isScript = ch => !!fam.revCons[ch] || !!fam.revVow[ch] || !!fam.revMatra[ch] || ch === fam.virama;
+  let out = "", i = 0;
+  while (i < chars.length) {
+    // separators & non-script characters
+    if (!isScript(chars[i]) && !fam.revCons[chars[i] + (chars[i + 1] || "")]) {
+      const c = chars[i];
+      out += SEP_EXTRAS[c] !== undefined ? SEP_EXTRAS[c] : c;
+      i++;
+      continue;
+    }
+    // one word of script letters
+    const start = out.length;
+    let pendingA = false; // last consonant carries an unspoken inherent 'a'
+    while (i < chars.length) {
+      const two = chars[i] + (chars[i + 1] || "");
+      if (fam.revCons[two]) {
+        out += fam.revCons[two]; i += 2;
+        if (chars[i] === fam.virama) { i++; pendingA = false; continue; }
+        const m = fam.revMatra[chars[i]];
+        if (m) { out += m; i++; pendingA = false; }
+        else { out += "a"; pendingA = true; }
+        continue;
+      }
+      const c = chars[i];
+      if (fam.revCons[c]) {
+        out += fam.revCons[c]; i++;
+        if (chars[i] === fam.virama) { i++; pendingA = false; continue; }
+        const m = fam.revMatra[chars[i]];
+        if (m) { out += m; i++; pendingA = false; }
+        else { out += (fam.inherent || "a"); pendingA = true; }
+        continue;
+      }
+      if (fam.revVow[c])    { out += fam.revVow[c];    i++; pendingA = false; continue; }
+      if (fam.revMatra[c])  { out += fam.revMatra[c];  i++; pendingA = false; continue; }
+      if (c === fam.virama) { i++; pendingA = false; continue; }
+      if (WORD_EXTRAS[c] !== undefined) { out += WORD_EXTRAS[c]; i++; pendingA = false; continue; }
+      break; // end of word
+    }
+    // drop the trailing inherent vowel when silent: namaskaara -> namaskaar
+    if (pendingA && out.length - start > (fam.stripLen || 2)) out = out.slice(0, -1);
+  }
+  return out;
+}
+
+const romanSpeak = $("romanSpeak");
+function convertAllNow() {
+  const fam = famOf(langSel.value);
+  if (!fam || !romanMode.checked) return false;
+  const c = transliterate(textEl.value, fam);
+  if (c !== textEl.value) { textEl.value = c; updateCount(); }
+  return true;
+}
+function liveConvert() {
+  const fam = famOf(langSel.value);
+  if (!fam) return;
+  const v = textEl.value;
+  if (textEl.selectionStart !== v.length) return; // only convert while typing at the end
+  const m = v.match(/[A-Za-z]+$/);
+  if (!m) return;
+  const head = v.slice(0, v.length - m[0].length);
+  textEl.value = transliterate(head, fam) + m[0];
+  updateCount();
+}
+textEl.addEventListener("input", () => { if (romanMode.checked) liveConvert(); });
+romanMode.onchange = () => { if (romanMode.checked) convertAllNow(); };
+
+// Speak
+speakBtn.onclick = () => {
+  if (speaking) return;
+  convertAllNow(); // finish any pending roman word before speaking
+  let txt = textEl.value.trim();
+  if (!txt) { textEl.focus(); return; }
+  speechSynthesis.cancel();
+
+  let spoken = txt, spokenLang = langSel.value;
+  let chosen = voices.find(x => x.name === voiceSel.value);
+  const fam = famOf(langSel.value);
+  const base = langSel.value.split("-")[0];
+  const nativeOk = voices.some(x => x.lang.toLowerCase().replace("_", "-").startsWith(base));
+  if (romanSpeak.checked && fam && !nativeOk) {
+    // No native voice installed: speak the romanized form with an English voice
+    spoken = toRoman(txt, fam);
+    textEl.value = spoken; updateCount();
+    const en = voices.find(x => /^en[-_]in/i.test(x.lang)) || voices.find(x => /^en/i.test(x.lang));
+    if (en) chosen = en;
+    spokenLang = chosen ? chosen.lang : "en-IN";
+  }
+
+  const u = new SpeechSynthesisUtterance(spoken);
+  u.lang = spokenLang;
+  if (chosen) u.voice = chosen;
+  u.pitch = +pitchEl.value;
+  u.rate = +rateEl.value;
+  u.volume = +volEl.value;
+  u.onstart = () => { speaking = true; speakBtn.textContent = "🔊 Speaking…"; speakBtn.classList.add("speak-anim"); stopBtn.disabled = false; };
+  const done = () => { speaking = false; speakBtn.textContent = "▶ Speak"; speakBtn.classList.remove("speak-anim"); stopBtn.disabled = true; };
+  u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
+};
+stopBtn.onclick = () => speechSynthesis.cancel();
+
+// init
+textEl.value = currentLang().sample;
+updateCount();
+loadVoicesFor();
+</script>
+</body>
+</html>
+<script>
+try {
+  langSel.value = "bn-IN";
+  langSel.dispatchEvent(new Event("change"));
+  textEl.value = "\u0995\u09C7\u09AE\u09A8 \u0986\u099B\u09CB? \u0986\u09AE\u09BF \u09AD\u09BE\u09B2\u09CB \u0986\u099B\u09BF";
+  speakBtn.onclick();
+  console.log("BENGALI->ROMAN " + textEl.value);
+  textEl.value = "kemon acho bhalo achi";
+  speakBtn.onclick();
+  console.log("ROMAN->SPEAK " + textEl.value);
+} catch(e) { console.log("TESTERROR " + e.message); }
+</script>
+</body>
