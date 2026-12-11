@@ -66,6 +66,7 @@ export default function App() {
 
   const [allVoices, setAllVoices] = useState([]);
   const [selectedLocale, setSelectedLocale] = useState("hi-IN");
+  const [studioGender, setStudioGender] = useState("all");
   const [selectedVoiceId, setSelectedVoiceId] = useState("");
   const [currentTone, setCurrentTone] = useState("neutral");
   const [ratePct, setRatePct] = useState(0);
@@ -239,11 +240,13 @@ export default function App() {
     return { indianLocales: indian, worldLocales: world };
   }, [allVoices]);
 
-  // Voices for currently selected locale
-  const localeVoices = useMemo(
-    () => allVoices.filter((v) => v.locale === selectedLocale),
-    [allVoices, selectedLocale]
-  );
+  // Voices for currently selected locale + gender in Studio
+  const localeVoices = useMemo(() => {
+    const byLoc = allVoices.filter((v) => v.locale === selectedLocale);
+    if (studioGender === "all") return byLoc;
+    const filtered = byLoc.filter((v) => v.gender === studioGender);
+    return filtered.length > 0 ? filtered : byLoc;
+  }, [allVoices, selectedLocale, studioGender]);
 
   useEffect(() => {
     if (localeVoices.length === 0) return;
@@ -252,20 +255,18 @@ export default function App() {
     }
   }, [localeVoices, selectedVoiceId]);
 
-  // Filtered voices for All Voices directory
+  // Filtered voices for All Voices directory (all 315 voices searchable & filterable)
   const directoryVoices = useMemo(() => {
     const q = voiceSearch.trim().toLowerCase();
-    return allVoices
-      .filter((v) => {
-        if (genderFilter !== "all" && v.gender !== genderFilter) return false;
-        if (!q) return true;
-        return (
-          v.actorName.toLowerCase().includes(q) ||
-          v.locale.toLowerCase().includes(q) ||
-          formatLocaleName(v.locale).toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 60);
+    return allVoices.filter((v) => {
+      if (genderFilter !== "all" && v.gender !== genderFilter) return false;
+      if (!q) return true;
+      return (
+        v.actorName.toLowerCase().includes(q) ||
+        v.locale.toLowerCase().includes(q) ||
+        formatLocaleName(v.locale).toLowerCase().includes(q)
+      );
+    });
   }, [allVoices, voiceSearch, genderFilter]);
 
   function openStudio(tab = "tts") {
@@ -297,6 +298,7 @@ export default function App() {
       allVoices.find((v) => v.locale === locale)?.locale ||
       allVoices.find((v) => v.locale.startsWith(locale.split("-")[0]))?.locale ||
       locale;
+    setStudioGender("all");
     setSelectedLocale(matchLoc);
 
     if (actorName) {
@@ -315,6 +317,15 @@ export default function App() {
     }
     setStatusMsg(`Loaded ${actorName || matchLoc} • ${tone} tone (Free)`);
     openStudio("tts");
+  }
+
+  function stopHeroAudio() {
+    if (heroAudioRef.current) {
+      heroAudioRef.current.pause();
+      heroAudioRef.current.currentTime = 0;
+    }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    setHeroPlaying(false);
   }
 
   // Hero preview active actor & NLP sample
@@ -718,7 +729,10 @@ export default function App() {
                             key={g}
                             type="button"
                             className={`hg-pill ${heroGender === g ? "active" : ""}`}
-                            onClick={() => setHeroGender(g)}
+                            onClick={() => {
+                              stopHeroAudio();
+                              setHeroGender(g);
+                            }}
                           >
                             {g === "all" ? "All" : g}
                           </button>
@@ -728,7 +742,10 @@ export default function App() {
                         aria-label="Preview Language"
                         className="hero-lang-select"
                         value={heroLocale}
-                        onChange={(e) => setHeroLocale(e.target.value)}
+                        onChange={(e) => {
+                          stopHeroAudio();
+                          setHeroLocale(e.target.value);
+                        }}
                       >
                         {indianLocales.length > 0 && (
                           <optgroup label="Indian Languages">
@@ -1232,7 +1249,21 @@ export default function App() {
               </div>
 
               <div className="field-group">
-                <label htmlFor="voiceSelect">Voice Actor (All Free)</label>
+                <div className="label-row">
+                  <label htmlFor="voiceSelect">Voice Actor (All Free)</label>
+                  <div className="studio-gender-pills" role="group" aria-label="Filter Voice Gender">
+                    {["all", "Female", "Male"].map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={`sg-pill ${studioGender === g ? "active" : ""}`}
+                        onClick={() => setStudioGender(g)}
+                      >
+                        {g === "all" ? "All" : g}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <select
                   id="voiceSelect"
                   value={selectedVoiceId}

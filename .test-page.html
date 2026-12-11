@@ -108,6 +108,11 @@
     <textarea id="text" placeholder="Type or paste text in any language…"></textarea>
 
     <div style="display:flex; align-items:center; gap:9px; margin-top:12px; flex-wrap:wrap">
+      <input type="checkbox" id="aiVoice" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer">
+      <label for="aiVoice" style="margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:var(--text); cursor:pointer">🤖 <b>AI Voice (HD)</b> — natural neural voice streamed online (no install, no API key). Auto-falls back to device voice.</label>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:9px; margin-top:10px; flex-wrap:wrap">
       <input type="checkbox" id="romanMode" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer">
       <label for="romanMode" style="margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:var(--text); cursor:pointer">🔤 Roman mode — type English letters, auto-convert &amp; speak: <i>namaste</i> → <b>नमस्ते</b>, <i>kemon acho</i> → <b>কেমন আচো</b></label>
     </div>
@@ -135,13 +140,14 @@
     <div class="voices-list" id="coverage"></div>
 
     <div style="margin-top:14px; background:var(--panel2); border:1px solid #2e3556; border-radius:10px; padding:14px">
-      <strong style="color:var(--accent2)">⬇ Download more voices (Windows)</strong>
-      <ol style="margin:10px 0 0 20px; color:var(--muted); font-size:14px; line-height:1.9">
-        <li>Connect to the internet.</li>
-        <li>Double-click <code style="background:#0f1220; padding:2px 7px; border-radius:6px; color:var(--accent)">install-indian-voices.bat</code> in the same folder as this app — approve the admin prompt.</li>
-        <li>Wait for the downloads to finish, then reload this page. All new voices appear in the <b>Voice</b> dropdown.</li>
+      <strong style="color:var(--accent2)">✨ Zero-install: all voices, nothing to download</strong>
+      <p id="browserHint" style="margin-top:8px; color:var(--text); font-size:14px; line-height:1.6">Opening this page in <b>Microsoft Edge</b> gives you <b>every Indian language voice instantly</b> (Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi… ) — natural online voices that stream from the internet. No installation, no admin prompt.</p>
+      <ol style="margin:8px 0 0 20px; color:var(--muted); font-size:14px; line-height:1.8">
+        <li>Open Microsoft Edge → open this <code style="background:#0f1220; padding:2px 7px; border-radius:6px; color:var(--accent)">index.html</code></li>
+        <li>Pick a language → voices appear automatically, best marked ★ first</li>
+        <li>Press <b>Speak</b> — that's it. Works online; Smart fallback covers anything missing.</li>
       </ol>
-      <p style="margin-top:10px; color:var(--muted); font-size:13px">💡 Bonus: open this page in <b>Microsoft Edge</b> for hundreds of extra natural-sounding online voices (Indian languages included) with no installation at all.</p>
+      <p style="margin-top:10px; color:var(--muted); font-size:13px">Optional (only if you want offline voices too): double-click <code style="background:#0f1220; padding:2px 7px; border-radius:6px">install-indian-voices.bat</code>.</p>
     </div>
   </div>
 
@@ -243,19 +249,23 @@ function loadVoicesFor() {
   const code = langSel.value, base = code.split("-")[0];
   let match = voices.filter(v => v.lang.toLowerCase().replace("_", "-") === code.toLowerCase()
                               || v.lang.toLowerCase().startsWith(base));
+  // prefer high-quality online/natural voices, then offline ones
+  const quality = v => /natural|online|neural|google/i.test(v.name) ? 0 : (v.localService ? 1 : 0);
+  match.sort((a, b) => quality(a) - quality(b) || a.name.localeCompare(b.name));
   voiceSel.innerHTML = "";
   if (!match.length) {
     const o = document.createElement("option");
-    o.textContent = "No voice installed for this language — will use default";
+    o.textContent = "No voice for this language — Smart fallback will use Roman + English voice";
     voiceSel.appendChild(o);
     return;
   }
-  match.forEach(v => {
+  match.forEach((v, idx) => {
     const o = document.createElement("option");
     o.value = v.name;
-    o.textContent = v.name + (v.localService ? "  (offline)" : "  (online)");
+    o.textContent = v.name + (/natural|online|neural|google/i.test(v.name) ? "  ★" : (v.localService ? "  (offline)" : "  (online)"));
     voiceSel.appendChild(o);
   });
+  voiceSel.selectedIndex = 0; // auto-pick the best voice
 }
 function renderCoverage() {
   const box = $("coverage"); box.innerHTML = "";
@@ -278,6 +288,16 @@ speechSynthesis.onvoiceschanged = refreshVoices;
 refreshVoices();
 setTimeout(refreshVoices, 400); // some browsers load late
 setTimeout(refreshVoices, 1500);
+
+// tell the user right away if their browser already has everything
+setTimeout(() => {
+  const isEdge = /Edg\//.test(navigator.userAgent);
+  const hint = $("browserHint");
+  if (isEdge && hint) {
+    hint.innerHTML = "✔ <b>You're using Edge — all Indian language voices are already available.</b> Just pick a language and press Speak.";
+    hint.style.color = "var(--ok)";
+  }
+}, 1600);
 
 // ============ Roman -> native script transliteration ============
 const FAMILIES = {
@@ -477,40 +497,90 @@ function liveConvert() {
 textEl.addEventListener("input", () => { if (romanMode.checked) liveConvert(); });
 romanMode.onchange = () => { if (romanMode.checked) convertAllNow(); };
 
+// ================= AI Voice (HD) engine =================
+// Streams a natural neural voice from Google's public TTS endpoint.
+// No API key, no install; played via <audio> so CORS never blocks it.
+const AI_LANG = { "hi-IN":"hi", "en-IN":"en", "bn-IN":"bn", "ta-IN":"ta", "te-IN":"te",
+  "mr-IN":"mr", "gu-IN":"gu", "kn-IN":"kn", "ml-IN":"ml", "pa-IN":"pa",
+  "or-IN":"or", "as-IN":"as", "ur-IN":"ur", "sa-IN":"hi", "ne-IN":"ne", "mai-IN":"hi" };
+const aiVoice = $("aiVoice");
+let aiAudio = null, aiPlaying = false;
+
+function aiChunks(text) {              // endpoint takes short clips: split at sentence breaks <=190 chars
+  const parts = text.split(/(?<=[।.!?,;:])/).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  for (const p of parts) {
+    if (p.length <= 190) { if (out.length && (out[out.length-1] + " " + p).length <= 190) out[out.length-1] += " " + p; else out.push(p); }
+    else for (let i = 0; i < p.length; i += 180) out.push(p.slice(i, i + 180));
+  }
+  return out.length ? out : [text.slice(0, 190)];
+}
+
+function aiSpeak(text, langCode, onFail) {
+  const chunks = aiChunks(text);
+  const rate = Math.min(1, +rateEl.value);
+  let idx = 0, failed = false;
+  aiPlaying = true;
+  const playNext = () => {
+    if (!aiPlaying || idx >= chunks.length) { aiPlaying = false; done(); return; }
+    const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + AI_LANG[langCode]
+              + "&ttsspeed=" + rate + "&q=" + encodeURIComponent(chunks[idx++]);
+    if (!aiAudio) aiAudio = new Audio();
+    aiAudio.volume = +volEl.value;
+    aiAudio.src = url;
+    aiAudio.onended = playNext;
+    aiAudio.onerror = () => { if (!failed) { failed = true; aiPlaying = false; onFail(); } };
+    aiAudio.play().catch(() => { if (!failed) { failed = true; aiPlaying = false; onFail(); } });
+  };
+  const done = () => { speaking = false; speakBtn.textContent = "▶ Speak"; speakBtn.classList.remove("speak-anim"); stopBtn.disabled = true; };
+  playNext();
+}
+function aiStop() { aiPlaying = false; if (aiAudio) { aiAudio.pause(); aiAudio.src = ""; } }
+
 // Speak
 speakBtn.onclick = () => {
   if (speaking) return;
   convertAllNow(); // finish any pending roman word before speaking
-  let txt = textEl.value.trim();
+  const txt = textEl.value.trim();
   if (!txt) { textEl.focus(); return; }
-  speechSynthesis.cancel();
-
-  let spoken = txt, spokenLang = langSel.value;
-  let chosen = voices.find(x => x.name === voiceSel.value);
   const fam = famOf(langSel.value);
   const base = langSel.value.split("-")[0];
   const nativeOk = voices.some(x => x.lang.toLowerCase().replace("_", "-").startsWith(base));
-  if (romanSpeak.checked && fam && !nativeOk) {
-    // No native voice installed: speak the romanized form with an English voice
-    spoken = toRoman(txt, fam);
-    textEl.value = spoken; updateCount();
-    const en = voices.find(x => /^en[-_]in/i.test(x.lang)) || voices.find(x => /^en/i.test(x.lang));
-    if (en) chosen = en;
-    spokenLang = chosen ? chosen.lang : "en-IN";
-  }
 
-  const u = new SpeechSynthesisUtterance(spoken);
-  u.lang = spokenLang;
-  if (chosen) u.voice = chosen;
-  u.pitch = +pitchEl.value;
-  u.rate = +rateEl.value;
-  u.volume = +volEl.value;
-  u.onstart = () => { speaking = true; speakBtn.textContent = "🔊 Speaking…"; speakBtn.classList.add("speak-anim"); stopBtn.disabled = false; };
-  const done = () => { speaking = false; speakBtn.textContent = "▶ Speak"; speakBtn.classList.remove("speak-anim"); stopBtn.disabled = true; };
-  u.onend = done; u.onerror = done;
-  speechSynthesis.speak(u);
+  const deviceSpeak = () => {
+    if (speaking) return;
+    let spoken = txt, spokenLang = langSel.value;
+    let chosen = voices.find(x => x.name === voiceSel.value);
+    if (romanSpeak.checked && fam && !nativeOk) {
+      // No native voice installed: speak the romanized form with an English voice
+      spoken = toRoman(txt, fam);
+      textEl.value = spoken; updateCount();
+      const en = voices.find(x => /^en[-_]in/i.test(x.lang)) || voices.find(x => /^en/i.test(x.lang));
+      if (en) chosen = en;
+      spokenLang = chosen ? chosen.lang : "en-IN";
+    }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken);
+    u.lang = spokenLang;
+    if (chosen) u.voice = chosen;
+    u.pitch = +pitchEl.value;
+    u.rate = +rateEl.value;
+    u.volume = +volEl.value;
+    u.onstart = () => { speaking = true; speakBtn.textContent = "🔊 Speaking…"; speakBtn.classList.add("speak-anim"); stopBtn.disabled = false; };
+    const done = () => { speaking = false; speakBtn.textContent = "▶ Speak"; speakBtn.classList.remove("speak-anim"); stopBtn.disabled = true; };
+    u.onend = done; u.onerror = done;
+    speechSynthesis.speak(u);
+  };
+
+  // AI Voice first: natural neural voice, reads native scripts directly
+  if (aiVoice.checked && navigator.onLine && AI_LANG[langSel.value]) {
+    speaking = true; speakBtn.textContent = "🔊 AI Voice…"; speakBtn.classList.add("speak-anim"); stopBtn.disabled = false;
+    aiSpeak(txt, langSel.value, () => { speaking = false; deviceSpeak(); });
+    return;
+  }
+  deviceSpeak();
 };
-stopBtn.onclick = () => speechSynthesis.cancel();
+stopBtn.onclick = () => { aiStop(); speechSynthesis.cancel(); };
 
 // init
 textEl.value = currentLang().sample;
@@ -521,14 +591,21 @@ loadVoicesFor();
 </html>
 <script>
 try {
-  langSel.value = "bn-IN";
-  langSel.dispatchEvent(new Event("change"));
-  textEl.value = "\u0995\u09C7\u09AE\u09A8 \u0986\u099B\u09CB? \u0986\u09AE\u09BF \u09AD\u09BE\u09B2\u09CB \u0986\u099B\u09BF";
+  langSel.value = "bn-IN"; langSel.dispatchEvent(new Event("change"));
+  textEl.value = "\u0995\u09C7\u09AE\u09A8 \u0986\u099B\u09CB? \u0986\u09AE\u09BF \u09AD\u09BE\u09B2\u09CB \u09AC\u09BE\u09B8\u09BF\u0964 \u099C\u09BE\u0987 \u0995\u09BF \u09A8\u09BE \u09A6\u09C7\u0996\u09BF?";
+  // capture what the AI engine builds + phone fallback
+  let aiUrls = [], captureMeta = [];
+  const origPlay = HTMLAudioElement.prototype.play;
+  HTMLAudioElement.prototype.play = function() { aiUrls.push(this.src); captureMeta.push(this.volume); return Promise.reject(new Error("block")); };
   speakBtn.onclick();
-  console.log("BENGALI->ROMAN " + textEl.value);
-  textEl.value = "kemon acho bhalo achi";
+  console.log("AI_URLS " + aiUrls.length);
+  aiUrls.forEach((u,i)=>console.log("URL"+i+" " + decodeURIComponent(u).slice(0,120) + " vol=" + captureMeta[i]));
+  console.log("FELLBACK_TO " + (speakBtn.textContent));
+  // no-internet path
+  const origOnline = navigator.__defineGetter__("onLine", () => false);
+  let utt = null; speechSynthesis.speak = u => { utt = u; };
   speakBtn.onclick();
-  console.log("ROMAN->SPEAK " + textEl.value);
+  console.log("OFFLINE_MODE " + JSON.stringify({lang: utt && utt.lang, text: utt && String(utt.text).slice(0,40)}));
 } catch(e) { console.log("TESTERROR " + e.message); }
 </script>
 </body>
