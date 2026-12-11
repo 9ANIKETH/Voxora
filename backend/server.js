@@ -1,17 +1,17 @@
-const path = require("node:path");
-const fs = require("node:fs");
-const express = require("express");
-const cors = require("cors");
-const { MsEdgeTTS, OUTPUT_FORMAT } = require("msedge-tts");
-const { getNlpProsody } = require("./nlp");
-const {
+import path from "node:path";
+import fs from "node:fs";
+import express from "express";
+import cors from "cors";
+import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
+import { getNlpProsody } from "./nlp.js";
+import {
   saveGeneration,
   listGenerations,
   getGenerationAudio,
   deleteGeneration,
   getCachedVoices,
   saveCachedVoices,
-} = require("./db");
+} from "./db.js";
 
 const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:5050",
@@ -285,7 +285,7 @@ app.delete("/api/history/:id", (req, res) => {
 });
 
 // Serve Vite React production build if present
-const distDir = path.join(__dirname, "..", "dist");
+const distDir = path.join(import.meta.dirname, "..", "dist");
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get("/{*splat}", (_req, res) => {

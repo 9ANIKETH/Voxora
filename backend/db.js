@@ -1,8 +1,8 @@
-const path = require("node:path");
-const fs = require("node:fs");
-const { DatabaseSync } = require("node:sqlite");
+import path from "node:path";
+import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, "..", "voxora.db");
+const DB_PATH = process.env.DB_PATH || path.join(import.meta.dirname, "..", "voxora.db");
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 
@@ -106,7 +106,7 @@ function saveCachedVoices(voices) {
   }
 }
 
-module.exports = {
+export {
   DB_PATH,
   saveGeneration,
   listGenerations,

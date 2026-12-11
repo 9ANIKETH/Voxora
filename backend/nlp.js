@@ -11,7 +11,7 @@ const GREETING_RE = /\b(hi|hello|hey|namaste|nomoshkar|hola|bonjour)\b|नमस
 const GRATITUDE_RE = /\b(thank|thanks|dhanyabad|shukriya|gracias|merci)\b|धन्यवाद|ধন্যবাদ/i;
 const SAD_RE = /\b(sorry|sad|bad|hurt|unfortunate|miss)\b|দুঃখ|খারাপ|बुरा/i;
 
-function detectIntent(text) {
+export function detectIntent(text) {
   const t = String(text || "").trim();
   if (t.includes("?") || t.includes("？")) return "question";
   if (t.includes("!") || t.includes("！")) return "excited";
@@ -21,10 +21,8 @@ function detectIntent(text) {
   return "neutral";
 }
 
-function getNlpProsody(text) {
+export function getNlpProsody(text) {
   const intent = detectIntent(text);
   const prosody = INTENT_PROSODY[intent] || INTENT_PROSODY.neutral;
   return { intent, ...prosody };
 }
-
-module.exports = { detectIntent, getNlpProsody };
