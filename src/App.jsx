@@ -401,20 +401,36 @@ export default function App() {
         finished = true;
         setHeroPlaying(false);
       };
+
+      const sysVoices = window.speechSynthesis.getVoices();
+      const langPrefix = (heroLocale || "en").split("-")[0].toLowerCase();
+      const matchedRaw =
+        heroDemoVoice?._raw ||
+        sysVoices.find((v) => v.lang.toLowerCase() === (heroLocale || "").toLowerCase()) ||
+        sysVoices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
+        sysVoices.find((v) => v.default) ||
+        sysVoices[0] ||
+        null;
+
       const utter = new SpeechSynthesisUtterance(heroDemoText);
-      if (heroDemoVoice?._raw) utter.voice = heroDemoVoice._raw;
-      utter.lang = heroDemoVoice?.locale || heroLocale;
+      if (matchedRaw) utter.voice = matchedRaw;
+      utter.lang = matchedRaw ? matchedRaw.lang : heroLocale;
       utter.rate = 0.96;
       utter.pitch = heroDemoVoice?._pitchScale || (heroGender === "Male" ? 0.8 : 1.05);
       utter.onend = finish;
       utter.onerror = finish;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
+
+      const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+      if (wasBusy) window.speechSynthesis.cancel();
+      setTimeout(() => {
+        if (!finished) window.speechSynthesis.speak(utter);
+      }, wasBusy ? 50 : 0);
+
       setTimeout(() => {
         if (!finished && !window.speechSynthesis.speaking) {
           finish();
         }
-      }, 3200);
+      }, 3500);
     } else {
       setTimeout(() => setHeroPlaying(false), 3000);
     }
@@ -472,10 +488,20 @@ export default function App() {
       } finally {
         setIsGenerating(false);
       }
-    } else {
+    } else if (window.speechSynthesis) {
+      const sysVoices = window.speechSynthesis.getVoices();
+      const langPrefix = (selectedLocale || "en").split("-")[0].toLowerCase();
+      const matchedRaw =
+        activeVoice?._raw ||
+        sysVoices.find((v) => v.lang.toLowerCase() === (selectedLocale || "").toLowerCase()) ||
+        sysVoices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
+        sysVoices.find((v) => v.default) ||
+        sysVoices[0] ||
+        null;
+
       const utter = new SpeechSynthesisUtterance(content);
-      if (activeVoice?._raw) utter.voice = activeVoice._raw;
-      utter.lang = selectedLocale;
+      if (matchedRaw) utter.voice = matchedRaw;
+      utter.lang = matchedRaw ? matchedRaw.lang : selectedLocale;
       utter.rate = Math.max(0.5, Math.min(2.0, 1 + ratePct / 100));
       const basePitch = 1 + pitchHz / 100;
       const genderScale = activeVoice?._pitchScale || 1;
@@ -485,8 +511,12 @@ export default function App() {
         setStatusMsg(`Played ${actorLabel} via Browser (${selectedLocale} • ${currentTone})`);
       };
       utter.onerror = () => setIsGenerating(false);
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
+
+      const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+      if (wasBusy) window.speechSynthesis.cancel();
+      setTimeout(() => {
+        window.speechSynthesis.speak(utter);
+      }, wasBusy ? 50 : 0);
 
       setHistoryItems((prev) => [
         {
@@ -503,6 +533,10 @@ export default function App() {
         },
         ...prev.slice(0, 49),
       ]);
+      setTimeout(() => setIsGenerating(false), 4000);
+    } else {
+      setIsGenerating(false);
+      setStatusMsg("Browser speech synthesis is not supported in this browser.");
     }
   }
 
