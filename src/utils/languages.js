@@ -112,6 +112,39 @@ export function inferBrowserVoiceGender(name = "") {
   return "";
 }
 
+const FALLBACK_BROWSER_CATALOG = [
+  { locale: "en-US", actorName: "Aria", gender: "Female", _pitchScale: 1.08 },
+  { locale: "en-US", actorName: "Guy", gender: "Male", _pitchScale: 0.78 },
+  { locale: "hi-IN", actorName: "Swara", gender: "Female", _pitchScale: 1.08 },
+  { locale: "hi-IN", actorName: "Madhur", gender: "Male", _pitchScale: 0.78 },
+  { locale: "bn-IN", actorName: "Tanishaa", gender: "Female", _pitchScale: 1.08 },
+  { locale: "bn-IN", actorName: "Bashkar", gender: "Male", _pitchScale: 0.78 },
+  { locale: "bn-BD", actorName: "Nabanita", gender: "Female", _pitchScale: 1.08 },
+  { locale: "bn-BD", actorName: "Pradeep", gender: "Male", _pitchScale: 0.78 },
+  { locale: "ja-JP", actorName: "Nanami", gender: "Female", _pitchScale: 1.08 },
+  { locale: "ja-JP", actorName: "Keita", gender: "Male", _pitchScale: 0.78 },
+  { locale: "es-ES", actorName: "Elvira", gender: "Female", _pitchScale: 1.08 },
+  { locale: "es-ES", actorName: "Alvaro", gender: "Male", _pitchScale: 0.78 },
+  { locale: "fr-FR", actorName: "Denise", gender: "Female", _pitchScale: 1.08 },
+  { locale: "fr-FR", actorName: "Henri", gender: "Male", _pitchScale: 0.78 },
+  { locale: "de-DE", actorName: "Katja", gender: "Female", _pitchScale: 1.08 },
+  { locale: "de-DE", actorName: "Conrad", gender: "Male", _pitchScale: 0.78 },
+  { locale: "ar-SA", actorName: "Zariyah", gender: "Female", _pitchScale: 1.08 },
+  { locale: "ar-SA", actorName: "Hamed", gender: "Male", _pitchScale: 0.78 },
+  { locale: "zh-CN", actorName: "Xiaoxiao", gender: "Female", _pitchScale: 1.08 },
+  { locale: "zh-CN", actorName: "Yunxi", gender: "Male", _pitchScale: 0.78 },
+  { locale: "ko-KR", actorName: "SunHi", gender: "Female", _pitchScale: 1.08 },
+  { locale: "ko-KR", actorName: "InJoon", gender: "Male", _pitchScale: 0.78 },
+  { locale: "pt-BR", actorName: "Francisca", gender: "Female", _pitchScale: 1.08 },
+  { locale: "pt-BR", actorName: "Antonio", gender: "Male", _pitchScale: 0.78 },
+  { locale: "ru-RU", actorName: "Svetlana", gender: "Female", _pitchScale: 1.08 },
+  { locale: "ru-RU", actorName: "Dmitry", gender: "Male", _pitchScale: 0.78 },
+  { locale: "ta-IN", actorName: "Pallavi", gender: "Female", _pitchScale: 1.08 },
+  { locale: "ta-IN", actorName: "Valluvar", gender: "Male", _pitchScale: 0.78 },
+  { locale: "te-IN", actorName: "Shruti", gender: "Female", _pitchScale: 1.08 },
+  { locale: "te-IN", actorName: "Mohan", gender: "Male", _pitchScale: 0.78 },
+];
+
 export function buildBrowserVoicesWithGender(rawVoices = []) {
   const mapped = rawVoices.map((v) => {
     const cleanName = v.name
@@ -127,12 +160,12 @@ export function buildBrowserVoicesWithGender(rawVoices = []) {
       actorName: cleanName || v.name,
       locale: v.lang || "en-US",
       gender: detected,
-      _pitchScale: 1,
+      _pitchScale: detected === "Male" ? 0.92 : 1.05,
       _raw: v,
     };
   });
 
-  // Ensure every available locale has both Female and Male options in Web Speech mode
+  // Ensure every available OS locale has both Female and Male options
   const byLocale = new Map();
   for (const item of mapped) {
     if (!byLocale.has(item.locale)) byLocale.set(item.locale, []);
@@ -140,7 +173,7 @@ export function buildBrowserVoicesWithGender(rawVoices = []) {
   }
 
   const result = [];
-  for (const [locale, list] of byLocale.entries()) {
+  for (const [, list] of byLocale.entries()) {
     result.push(...list);
     const hasFemale = list.some((v) => v.gender === "Female");
     const hasMale = list.some((v) => v.gender === "Male");
@@ -164,5 +197,22 @@ export function buildBrowserVoicesWithGender(rawVoices = []) {
       });
     }
   }
+
+  // Ensure core world languages are always available even if OS has limited voices
+  const existingKeys = new Set(result.map((v) => `${v.locale}:${v.gender}`));
+  for (const fb of FALLBACK_BROWSER_CATALOG) {
+    if (!existingKeys.has(`${fb.locale}:${fb.gender}`)) {
+      result.push({
+        id: `browser-${fb.locale}-${fb.actorName}`,
+        name: `${fb.actorName} (${fb.locale})`,
+        actorName: fb.actorName,
+        locale: fb.locale,
+        gender: fb.gender,
+        _pitchScale: fb._pitchScale,
+        _raw: null,
+      });
+    }
+  }
+
   return result;
 }

@@ -26,7 +26,12 @@ app.disable("x-powered-by");
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || ALLOWED_ORIGINS.has(origin)) {
+      if (
+        !origin ||
+        ALLOWED_ORIGINS.has(origin) ||
+        /^https:\/\/[a-z0-9-]+\.workers\.dev$/i.test(origin) ||
+        /^https:\/\/[a-z0-9-]+\.pages\.dev$/i.test(origin)
+      ) {
         return callback(null, true);
       }
       return callback(new Error("Origin not allowed by CORS"));

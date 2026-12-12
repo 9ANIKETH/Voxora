@@ -8,6 +8,8 @@ import {
   formatLocaleName,
 } from "./utils/languages";
 
+const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
+
 const BASE_WAVE_HEIGHTS = [
   22, 34, 48, 28, 60, 76, 52, 88, 94, 66, 44, 70, 86, 54,
   38, 64, 92, 74, 48, 82, 58, 40, 68, 52, 34, 46, 30, 20,
@@ -159,7 +161,7 @@ export default function App() {
     let cancelled = false;
     async function bootstrap() {
       try {
-        const res = await fetch("/api/health", { signal: AbortSignal.timeout(2500) });
+        const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(2500) });
         const ct = res.headers.get("content-type") || "";
         if (res.ok && ct.includes("application/json") && !cancelled) {
           const healthData = await res.json();
@@ -167,8 +169,8 @@ export default function App() {
             setNeuralOnline(true);
             setEngineLabel("Neural Engine Online");
             const [voicesRes, histRes] = await Promise.all([
-              fetch("/api/voices"),
-              fetch("/api/history"),
+              fetch(`${API_BASE}/api/voices`),
+              fetch(`${API_BASE}/api/history`),
             ]);
             const voicesData = await voicesRes.json();
             const histData = await histRes.json();
@@ -370,7 +372,7 @@ export default function App() {
 
     if (neuralOnline) {
       try {
-        const res = await fetch("/api/synthesize", {
+        const res = await fetch(`${API_BASE}/api/synthesize`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -423,7 +425,7 @@ export default function App() {
 
     if (neuralOnline) {
       try {
-        const res = await fetch("/api/synthesize", {
+        const res = await fetch(`${API_BASE}/api/synthesize`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -451,7 +453,7 @@ export default function App() {
         }, 50);
 
         // Refresh persistent SQLite history
-        const histRes = await fetch("/api/history");
+        const histRes = await fetch(`${API_BASE}/api/history`);
         const histData = await histRes.json();
         setHistoryItems(histData.items || []);
       } catch (err) {
@@ -469,11 +471,27 @@ export default function App() {
       utter.pitch = Math.max(0.5, Math.min(2.0, basePitch * genderScale));
       utter.onend = () => {
         setIsGenerating(false);
-        setStatusMsg(`Played ${actorLabel} via Browser (${selectedLocale})`);
+        setStatusMsg(`Played ${actorLabel} via Browser (${selectedLocale} • ${currentTone})`);
       };
       utter.onerror = () => setIsGenerating(false);
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utter);
+
+      setHistoryItems((prev) => [
+        {
+          id: Date.now(),
+          text: content,
+          locale: selectedLocale,
+          actor_name: actorLabel,
+          tone: currentTone,
+          voice_id: selectedVoiceId,
+          pitchScale: genderScale,
+          ratePct,
+          pitchHz,
+          isBrowser: true,
+        },
+        ...prev.slice(0, 49),
+      ]);
     }
   }
 
@@ -514,12 +532,27 @@ export default function App() {
   }
 
   async function handleDeleteHistory(id) {
-    await fetch(`/api/history/${id}`, { method: "DELETE" });
+    if (neuralOnline) {
+      await fetch(`${API_BASE}/api/history/${id}`, { method: "DELETE" }).catch(() => {});
+    }
     setHistoryItems((prev) => prev.filter((item) => item.id !== id));
   }
 
   function playHistoryClip(item) {
-    const url = `/api/history/${item.id}/audio`;
+    if (item.isBrowser) {
+      const utter = new SpeechSynthesisUtterance(item.text);
+      const match = allVoices.find((v) => v.id === item.voice_id);
+      if (match?._raw) utter.voice = match._raw;
+      utter.lang = item.locale;
+      utter.rate = Math.max(0.5, Math.min(2.0, 1 + (item.ratePct || 0) / 100));
+      utter.pitch = Math.max(0.5, Math.min(2.0, (1 + (item.pitchHz || 0) / 100) * (item.pitchScale || 1)));
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+      setStatusMsg(`Replaying ${item.actor_name} via Browser (${item.locale})`);
+      setStudioTab("tts");
+      return;
+    }
+    const url = `${API_BASE}/api/history/${item.id}/audio`;
     setAudioUrl(url);
     setDownloadName(`${item.actor_name}_${item.locale}_${item.tone}.mp3`);
     setStudioTab("tts");
