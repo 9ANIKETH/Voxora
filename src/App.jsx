@@ -357,6 +357,51 @@ export default function App() {
     return "NLP: Natural";
   }, [heroDemoText]);
 
+  function speakWithBrowser({ content, locale, rawVoice, rate, pitch, onFinish }) {
+    if (!window.speechSynthesis) {
+      setTimeout(() => onFinish?.(), 3000);
+      return false;
+    }
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      onFinish?.();
+    };
+
+    const sysVoices = window.speechSynthesis.getVoices();
+    const langPrefix = (locale || "en").split("-")[0].toLowerCase();
+    const matchedRaw =
+      rawVoice ||
+      sysVoices.find((v) => v.lang.toLowerCase() === (locale || "").toLowerCase()) ||
+      sysVoices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
+      sysVoices.find((v) => v.default) ||
+      sysVoices[0] ||
+      null;
+
+    const utter = new SpeechSynthesisUtterance(content);
+    if (matchedRaw) utter.voice = matchedRaw;
+    utter.lang = matchedRaw ? matchedRaw.lang : locale;
+    utter.rate = Math.max(0.5, Math.min(2.0, rate));
+    utter.pitch = Math.max(0.5, Math.min(2.0, pitch));
+    utter.onend = finish;
+    utter.onerror = finish;
+
+    const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    if (wasBusy) window.speechSynthesis.cancel();
+    setTimeout(() => {
+      if (!finished) window.speechSynthesis.speak(utter);
+    }, wasBusy ? 50 : 0);
+
+    // Safety fallback if browser speech is muted or tab is idle
+    setTimeout(() => {
+      if (!finished && !window.speechSynthesis.speaking) finish();
+    }, 3500);
+    setTimeout(finish, 12000);
+    return true;
+  }
+
   async function toggleHeroPreview() {
     if (heroPlaying) {
       if (heroAudioRef.current) {
@@ -394,46 +439,14 @@ export default function App() {
       } catch (_) {}
     }
 
-    if (window.speechSynthesis) {
-      let finished = false;
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        setHeroPlaying(false);
-      };
-
-      const sysVoices = window.speechSynthesis.getVoices();
-      const langPrefix = (heroLocale || "en").split("-")[0].toLowerCase();
-      const matchedRaw =
-        heroDemoVoice?._raw ||
-        sysVoices.find((v) => v.lang.toLowerCase() === (heroLocale || "").toLowerCase()) ||
-        sysVoices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
-        sysVoices.find((v) => v.default) ||
-        sysVoices[0] ||
-        null;
-
-      const utter = new SpeechSynthesisUtterance(heroDemoText);
-      if (matchedRaw) utter.voice = matchedRaw;
-      utter.lang = matchedRaw ? matchedRaw.lang : heroLocale;
-      utter.rate = 0.96;
-      utter.pitch = heroDemoVoice?._pitchScale || (heroGender === "Male" ? 0.8 : 1.05);
-      utter.onend = finish;
-      utter.onerror = finish;
-
-      const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-      if (wasBusy) window.speechSynthesis.cancel();
-      setTimeout(() => {
-        if (!finished) window.speechSynthesis.speak(utter);
-      }, wasBusy ? 50 : 0);
-
-      setTimeout(() => {
-        if (!finished && !window.speechSynthesis.speaking) {
-          finish();
-        }
-      }, 3500);
-    } else {
-      setTimeout(() => setHeroPlaying(false), 3000);
-    }
+    speakWithBrowser({
+      content: heroDemoText,
+      locale: heroDemoVoice?.locale || heroLocale,
+      rawVoice: heroDemoVoice?._raw,
+      rate: 0.96,
+      pitch: heroDemoVoice?._pitchScale || (heroGender === "Male" ? 0.8 : 1.05),
+      onFinish: () => setHeroPlaying(false),
+    });
   }
 
   async function generateSpeech(overrideText = null) {
@@ -489,34 +502,18 @@ export default function App() {
         setIsGenerating(false);
       }
     } else if (window.speechSynthesis) {
-      const sysVoices = window.speechSynthesis.getVoices();
-      const langPrefix = (selectedLocale || "en").split("-")[0].toLowerCase();
-      const matchedRaw =
-        activeVoice?._raw ||
-        sysVoices.find((v) => v.lang.toLowerCase() === (selectedLocale || "").toLowerCase()) ||
-        sysVoices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
-        sysVoices.find((v) => v.default) ||
-        sysVoices[0] ||
-        null;
-
-      const utter = new SpeechSynthesisUtterance(content);
-      if (matchedRaw) utter.voice = matchedRaw;
-      utter.lang = matchedRaw ? matchedRaw.lang : selectedLocale;
-      utter.rate = Math.max(0.5, Math.min(2.0, 1 + ratePct / 100));
-      const basePitch = 1 + pitchHz / 100;
       const genderScale = activeVoice?._pitchScale || 1;
-      utter.pitch = Math.max(0.5, Math.min(2.0, basePitch * genderScale));
-      utter.onend = () => {
-        setIsGenerating(false);
-        setStatusMsg(`Played ${actorLabel} via Browser (${selectedLocale} • ${currentTone})`);
-      };
-      utter.onerror = () => setIsGenerating(false);
-
-      const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-      if (wasBusy) window.speechSynthesis.cancel();
-      setTimeout(() => {
-        window.speechSynthesis.speak(utter);
-      }, wasBusy ? 50 : 0);
+      speakWithBrowser({
+        content,
+        locale: selectedLocale,
+        rawVoice: activeVoice?._raw,
+        rate: 1 + ratePct / 100,
+        pitch: (1 + pitchHz / 100) * genderScale,
+        onFinish: () => {
+          setIsGenerating(false);
+          setStatusMsg(`Played ${actorLabel} via Browser (${selectedLocale} • ${currentTone})`);
+        },
+      });
 
       setHistoryItems((prev) => [
         {
@@ -533,7 +530,6 @@ export default function App() {
         },
         ...prev.slice(0, 49),
       ]);
-      setTimeout(() => setIsGenerating(false), 4000);
     } else {
       setIsGenerating(false);
       setStatusMsg("Browser speech synthesis is not supported in this browser.");
@@ -585,16 +581,16 @@ export default function App() {
 
   function playHistoryClip(item) {
     if (item.isBrowser) {
-      const utter = new SpeechSynthesisUtterance(item.text);
       const match = allVoices.find((v) => v.id === item.voice_id);
-      if (match?._raw) utter.voice = match._raw;
-      utter.lang = item.locale;
-      utter.rate = Math.max(0.5, Math.min(2.0, 1 + (item.ratePct || 0) / 100));
-      utter.pitch = Math.max(0.5, Math.min(2.0, (1 + (item.pitchHz || 0) / 100) * (item.pitchScale || 1)));
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
       setStatusMsg(`Replaying ${item.actor_name} via Browser (${item.locale})`);
       setStudioTab("tts");
+      speakWithBrowser({
+        content: item.text,
+        locale: item.locale,
+        rawVoice: match?._raw,
+        rate: 1 + (item.ratePct || 0) / 100,
+        pitch: (1 + (item.pitchHz || 0) / 100) * (item.pitchScale || 1),
+      });
       return;
     }
     const url = `${API_BASE}/api/history/${item.id}/audio`;
