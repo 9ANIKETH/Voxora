@@ -492,10 +492,24 @@ export default function App() {
           }
         }, 50);
 
-        // Refresh persistent SQLite history
+        // Refresh persistent SQLite history (or keep in-memory session clip on Cloudflare Worker)
         const histRes = await fetch(`${API_BASE}/api/history`);
         const histData = await histRes.json();
-        setHistoryItems(histData.items || []);
+        if (Array.isArray(histData.items) && histData.items.length > 0) {
+          setHistoryItems(histData.items);
+        } else {
+          setHistoryItems((prev) => [
+            {
+              id: Date.now(),
+              text: content,
+              locale: selectedLocale,
+              actor_name: actorLabel,
+              tone: currentTone,
+              audioUrl: nextUrl,
+            },
+            ...prev.slice(0, 49),
+          ]);
+        }
       } catch (err) {
         setStatusMsg(`Error: ${err.message}`);
       } finally {
@@ -593,7 +607,7 @@ export default function App() {
       });
       return;
     }
-    const url = `${API_BASE}/api/history/${item.id}/audio`;
+    const url = item.audioUrl || `${API_BASE}/api/history/${item.id}/audio`;
     setAudioUrl(url);
     setDownloadName(`${item.actor_name}_${item.locale}_${item.tone}.mp3`);
     setStudioTab("tts");
