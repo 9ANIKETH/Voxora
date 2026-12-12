@@ -395,15 +395,26 @@ export default function App() {
     }
 
     if (window.speechSynthesis) {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        setHeroPlaying(false);
+      };
       const utter = new SpeechSynthesisUtterance(heroDemoText);
       if (heroDemoVoice?._raw) utter.voice = heroDemoVoice._raw;
       utter.lang = heroDemoVoice?.locale || heroLocale;
       utter.rate = 0.96;
       utter.pitch = heroDemoVoice?._pitchScale || (heroGender === "Male" ? 0.8 : 1.05);
-      utter.onend = () => setHeroPlaying(false);
-      utter.onerror = () => setHeroPlaying(false);
+      utter.onend = finish;
+      utter.onerror = finish;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utter);
+      setTimeout(() => {
+        if (!finished && !window.speechSynthesis.speaking) {
+          finish();
+        }
+      }, 3200);
     } else {
       setTimeout(() => setHeroPlaying(false), 3000);
     }
@@ -1448,8 +1459,12 @@ export default function App() {
           <div id="tabHistory" className="history-view-card" hidden={studioTab !== "history"}>
             <div className="history-header">
               <div>
-                <h3>Generation History (SQLite)</h3>
-                <p>Saved automatically to local SQLite database — replay or delete any clip.</p>
+                <h3>{neuralOnline ? "Generation History (SQLite)" : "Generation History (Session)"}</h3>
+                <p>
+                  {neuralOnline
+                    ? "Saved automatically to local SQLite database — replay or delete any clip."
+                    : "Saved for this browser session — click Play to replay via Browser Speech."}
+                </p>
               </div>
             </div>
             <div className="history-list">

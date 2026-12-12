@@ -142,6 +142,7 @@ select {
   color: var(--text-body);
   font-size: 0.9rem;
   font-weight: 500;
+  white-space: nowrap;
   transition: color 0.18s ease;
 }
 
@@ -166,6 +167,7 @@ select {
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--text-body);
+  white-space: nowrap;
 }
 
 .dot {
@@ -193,6 +195,7 @@ select {
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
