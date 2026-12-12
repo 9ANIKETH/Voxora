@@ -99,5 +99,70 @@ export function extractActorName(voice) {
   return (voice.name || id)
     .replace(/^Microsoft\s+/i, "")
     .replace(/\s+Online\s*\(Natural\)\s*-\s*.*$/i, "")
+    .replace(/\s*\(.*?\)\s*/g, "")
     .trim();
+}
+
+const FEMALE_HINTS = /\b(female|woman|girl|zira|aria|jenny|ana|ava|emma|sonia|libby|samantha|victoria|karen|moira|tessa|fiona|veena|heera|kalpana|swara|tanishaa|nanami|kyoko|haruka|yuna|xiaoxiao|xiaoyi|mei|amélie|amelie|hortense|julie|celine|katja|hedda|elsa|paola|lucia|monica|paulina|helena|sabina|maria|laura|fatima|salma|laila|maryam|amina)\b/i;
+const MALE_HINTS = /\b(male|man|boy|david|mark|guy|andrew|brian|christopher|ryan|george|daniel|alex|fred|rishi|ravi|hemant|madhur|bashkar|keita|ichiro|hyunsu|yunxi|yunjian|paul|henri|thomas|stefan|conrad|diego|jorge|pablo|carlos|antonio|miguel|alessandro|luca|shakir|hamed|ismael|ali)\b/i;
+
+export function inferBrowserVoiceGender(name = "") {
+  if (FEMALE_HINTS.test(name)) return "Female";
+  if (MALE_HINTS.test(name)) return "Male";
+  return "";
+}
+
+export function buildBrowserVoicesWithGender(rawVoices = []) {
+  const mapped = rawVoices.map((v) => {
+    const cleanName = v.name
+      .replace(/^Microsoft\s+/i, "")
+      .replace(/^Google\s+/i, "")
+      .split(" - ")[0]
+      .replace(/\s*\(.*?\)\s*/g, "")
+      .trim();
+    const detected = inferBrowserVoiceGender(v.name) || "Female";
+    return {
+      id: v.name,
+      name: `${v.name} (${v.lang})`,
+      actorName: cleanName || v.name,
+      locale: v.lang || "en-US",
+      gender: detected,
+      _pitchScale: 1,
+      _raw: v,
+    };
+  });
+
+  // Ensure every available locale has both Female and Male options in Web Speech mode
+  const byLocale = new Map();
+  for (const item of mapped) {
+    if (!byLocale.has(item.locale)) byLocale.set(item.locale, []);
+    byLocale.get(item.locale).push(item);
+  }
+
+  const result = [];
+  for (const [locale, list] of byLocale.entries()) {
+    result.push(...list);
+    const hasFemale = list.some((v) => v.gender === "Female");
+    const hasMale = list.some((v) => v.gender === "Male");
+    const base = list[0];
+    if (!hasFemale && base) {
+      result.push({
+        ...base,
+        id: `${base.id}__female`,
+        actorName: `${base.actorName} (Female)`,
+        gender: "Female",
+        _pitchScale: 1.16,
+      });
+    }
+    if (!hasMale && base) {
+      result.push({
+        ...base,
+        id: `${base.id}__male`,
+        actorName: `${base.actorName} (Male)`,
+        gender: "Male",
+        _pitchScale: 0.78,
+      });
+    }
+  }
+  return result;
 }

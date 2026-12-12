@@ -3,6 +3,7 @@ import {
   AVATAR_CLASSES,
   SAMPLE_TEXTS,
   TONE_PRESETS,
+  buildBrowserVoicesWithGender,
   extractActorName,
   formatLocaleName,
 } from "./utils/languages";
@@ -159,27 +160,31 @@ export default function App() {
     async function bootstrap() {
       try {
         const res = await fetch("/api/health", { signal: AbortSignal.timeout(2500) });
-        if (res.ok && !cancelled) {
-          setNeuralOnline(true);
-          setEngineLabel("Neural Engine Online");
-          const [voicesRes, histRes] = await Promise.all([
-            fetch("/api/voices"),
-            fetch("/api/history"),
-          ]);
-          const voicesData = await voicesRes.json();
-          const histData = await histRes.json();
-          if (!cancelled) {
-            const list = (voicesData.voices || []).map((v) => ({
-              ...v,
-              actorName: extractActorName(v),
-            }));
-            setAllVoices(list);
-            setHistoryItems(histData.items || []);
-            const hasHi = list.some((v) => v.locale === "hi-IN");
-            const defaultLoc = hasHi ? "hi-IN" : list[0]?.locale || "en-US";
-            setSelectedLocale(defaultLoc);
+        const ct = res.headers.get("content-type") || "";
+        if (res.ok && ct.includes("application/json") && !cancelled) {
+          const healthData = await res.json();
+          if (healthData?.status === "ok") {
+            setNeuralOnline(true);
+            setEngineLabel("Neural Engine Online");
+            const [voicesRes, histRes] = await Promise.all([
+              fetch("/api/voices"),
+              fetch("/api/history"),
+            ]);
+            const voicesData = await voicesRes.json();
+            const histData = await histRes.json();
+            if (!cancelled) {
+              const list = (voicesData.voices || []).map((v) => ({
+                ...v,
+                actorName: extractActorName(v),
+              }));
+              setAllVoices(list);
+              setHistoryItems(histData.items || []);
+              const hasHi = list.some((v) => v.locale === "hi-IN");
+              const defaultLoc = hasHi ? "hi-IN" : list[0]?.locale || "en-US";
+              setSelectedLocale(defaultLoc);
+            }
+            return;
           }
-          return;
         }
       } catch (_) {}
 
@@ -188,16 +193,12 @@ export default function App() {
         setEngineLabel("Browser Speech Mode");
         const loadWeb = () => {
           const raw = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-          const mapped = raw.map((v) => ({
-            id: v.name,
-            name: `${v.name} (${v.lang})`,
-            actorName: v.name.replace(/^Microsoft\s+/i, "").split(" - ")[0].trim(),
-            locale: v.lang,
-            gender: "",
-            _raw: v,
-          }));
+          const mapped = buildBrowserVoicesWithGender(raw);
           setAllVoices(mapped);
-          if (mapped.length > 0) setSelectedLocale(mapped[0].locale);
+          if (mapped.length > 0) {
+            const hasEn = mapped.some((v) => v.locale === "en-US");
+            setSelectedLocale(hasEn ? "en-US" : mapped[0].locale);
+          }
         };
         loadWeb();
         if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
@@ -393,8 +394,10 @@ export default function App() {
 
     if (window.speechSynthesis) {
       const utter = new SpeechSynthesisUtterance(heroDemoText);
-      utter.lang = heroLocale;
+      if (heroDemoVoice?._raw) utter.voice = heroDemoVoice._raw;
+      utter.lang = heroDemoVoice?.locale || heroLocale;
       utter.rate = 0.96;
+      utter.pitch = heroDemoVoice?._pitchScale || (heroGender === "Male" ? 0.8 : 1.05);
       utter.onend = () => setHeroPlaying(false);
       utter.onerror = () => setHeroPlaying(false);
       window.speechSynthesis.cancel();
@@ -461,7 +464,9 @@ export default function App() {
       if (activeVoice?._raw) utter.voice = activeVoice._raw;
       utter.lang = selectedLocale;
       utter.rate = Math.max(0.5, Math.min(2.0, 1 + ratePct / 100));
-      utter.pitch = Math.max(0.5, Math.min(2.0, 1 + pitchHz / 100));
+      const basePitch = 1 + pitchHz / 100;
+      const genderScale = activeVoice?._pitchScale || 1;
+      utter.pitch = Math.max(0.5, Math.min(2.0, basePitch * genderScale));
       utter.onend = () => {
         setIsGenerating(false);
         setStatusMsg(`Played ${actorLabel} via Browser (${selectedLocale})`);
