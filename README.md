@@ -10,6 +10,14 @@
 
 **Voxora** is an open, 100% free multilingual neural voice generator and speech studio. It supports **315 named neural voices** across **142 world locales** while preserving a consistent vocal style (**Same-Tone Lock**) and natural punctuation pacing (**NLP Prosody**).
 
+[![Live Site](https://img.shields.io/badge/Live%20Demo-voxora.deyaniketh320.workers.dev-0d9488?style=for-the-badge&logo=cloudflare&logoColor=white)](https://voxora.deyaniketh320.workers.dev/)
+
+---
+
+## Live Preview
+
+![Voxora Demo](docs/demo.gif)
+
 ---
 
 ## Key Features
